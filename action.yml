@@ -1,0 +1,60 @@
+name: AI Code Reviewer
+description: Reviews pull requests with an ML defect-risk model and Claude, posting inline comments.
+branding:
+  icon: eye
+  color: blue
+
+inputs:
+  anthropic-api-key:
+    description: Anthropic API key (store it as a repository secret)
+    required: false
+  github-token:
+    description: Token used to read the PR and post the review
+    default: ${{ github.token }}
+  model:
+    description: Claude model ID
+    default: claude-opus-5-5
+  effort:
+    description: Reasoning effort (low | medium | high | xhigh | max)
+    default: high
+  max-comments:
+    description: Maximum number of inline comments
+    default: "20"
+  risk-only:
+    description: Set to "true" to post only the ML risk report (no Claude call)
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
+
+    - name: Install reviewer
+      shell: bash
+      run: pip install --quiet "$GITHUB_ACTION_PATH"
+
+    - name: Review pull request
+      shell: bash
+      env:
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        REVIEWER_MODEL: ${{ inputs.model }}
+        REVIEWER_EFFORT: ${{ inputs.effort }}
+        REVIEWER_MAX_COMMENTS: ${{ inputs.max-comments }}
+        RISK_ONLY: ${{ inputs.risk-only }}
+        PR_URL: ${{ github.event.pull_request.html_url }}
+      run: |
+        if [ -z "$PR_URL" ]; then
+          echo "::error::This action runs on pull_request events only."
+          exit 1
+        fi
+        args=(review --pr "$PR_URL" --post --model "$GITHUB_ACTION_PATH/models/risk_model.joblib")
+        if [ "$RISK_ONLY" = "true" ]; then
+          args+=(--no-llm)
+        elif [ -z "$ANTHROPIC_API_KEY" ]; then
+          echo "::warning::No anthropic-api-key given (fork PRs get no secrets); posting the risk report only."
+          args+=(--no-llm)
+        fi
+        python -m ai_reviewer "${args[@]}"

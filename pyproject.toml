@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-code-reviewer"
+version = "0.1.0"
+description = "AI GitHub code reviewer: an ML defect-risk model (JIT defect prediction) plus a Claude-powered reviewer."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=2.16",
+    "scikit-learn>=1.9,<1.10",  # the saved model is a pickle; keep the version it was trained with
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "joblib>=1.4",
+    "requests>=2.31",
+    "pydantic>=2.7",
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+ai-reviewer = "ai_reviewer.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["ai_reviewer*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["data", "models", "reports", ".git"]

@@ -1,0 +1,11 @@
+# cloned training repositories (re-create with `python -m ai_reviewer build-dataset ...`)
+data/repos/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.env
