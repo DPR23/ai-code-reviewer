@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PatchLens</title>
+<style>
+:root{color-scheme:light dark;--bg:#f7f7f5;--card:#fff;--ink:#1f2421;--soft:#5c655f;--line:#dcdfda;--accent:#2f5d50;--on:#fff;--low:#1b7f4b;--medium:#8a6100;--high:#b3361f}
+@media (prefers-color-scheme:dark){:root{--bg:#121614;--card:#1a201d;--ink:#e9eeeb;--soft:#a3aea8;--line:#2e3733;--accent:#86c5b1;--on:#121614;--low:#5fcf95;--medium:#e6bd5a;--high:#ff9a85}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:820px;margin:0 auto;padding:36px 20px 56px}
+h1{font-size:30px;line-height:1.2;margin:0 0 8px}
+h2{font-size:18px;margin:0 0 4px}
+h3{font-size:15px;margin:18px 0 4px}
+p{margin:0 0 12px;max-width:66ch}
+.soft{color:var(--soft)}
+a{color:var(--accent)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-top:20px}
+form{display:flex;gap:8px;margin:12px 0}
+input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:10px 12px}
+input{flex:1;min-width:0}
+textarea{display:block;width:100%;height:180px;margin:10px 0;font:13px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+button:hover:not(:disabled){border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tries{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tries button{font-size:14px;padding:6px 10px}
+summary{cursor:pointer}
+.level{font-size:24px;font-weight:700;margin:0 0 4px}
+.Low{color:var(--low)}.Medium{color:var(--medium)}.High{color:var(--high)}
+ul{margin:0;padding-left:20px}
+.wide{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;color:var(--soft);font-weight:600}
+th,td{padding:7px 12px 7px 0;border-bottom:1px solid var(--line)}
+td:first-child{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+td.n,th.n{text-align:right;padding-right:0;white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<h1>PatchLens</h1>
+<p>Shows how risky a code change is, and which files to review first.</p>
+<p class="soft">A model learned from 6,177 commits in five open-source Python projects which kinds of change later needed a bug fix. A high score means "look closer", not "there is a bug".
+<a href="https://github.com/DPR23/ai-code-reviewer">Code</a></p>
+
+<section>
+<h2>Check a change</h2>
+<form id="pr-form"><input id="pr" aria-label="Pull request link" placeholder="https://github.com/owner/repo/pull/123" autocomplete="off"><button class="main">Check</button></form>
+<div class="tries"><span class="soft">Or try an example:</span><button type="button" data-example="small">Small fix</button><button type="button" data-example="large">Large change</button></div>
+<details style="margin-top:14px"><summary>Paste a diff instead</summary>
+<textarea id="diff" aria-label="Diff" spellcheck="false" placeholder="Output of: git diff"></textarea>
+<button type="button" class="main" id="diff-go">Check diff</button></details>
+</section>
+
+<section id="out" aria-live="polite"><p class="soft" style="margin:0">The result appears here.</p></section>
+
+<section>
+<h2>What the full tool adds</h2>
+<p style="margin:0" class="soft">As a GitHub Action, PatchLens also sends the change and this report to Claude, which writes review comments on exact lines. That step needs a paid API key, so it is not part of this page.</p>
+</section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const EXAMPLES = {
+  small: { title: "Handle an empty name in greeting", diff: `diff --git a/app/greeting.py b/app/greeting.py
+--- a/app/greeting.py
++++ b/app/greeting.py
+@@ -1,4 +1,4 @@
+ def greeting(name):
+-    return "Hello " + name
++    return "Hello " + (name or "there")
+ 
+ 
+` },
+  large: { title: "Add payment retries and export, fix login errors", diff: largeExample() },
+};
+
+function largeExample() {
+  // Written for this demo: several modules, deep nesting, broad excepts and no tests.
+  const file = (path, lines) => `diff --git a/${path} b/${path}\nnew file mode 100644\n--- /dev/null\n+++ b/${path}\n@@ -0,0 +1,${lines.length} @@\n` + lines.map((l) => "+" + l).join("\n") + "\n";
+  const handler = (name, table) => [
+    `def ${name}(db, user, items, retries=3):`,
+    "    results = []",
+    "    for attempt in range(retries):",
+    "        try:",
+    "            for item in items:",
+    "                if item is None or item.get('skip'):",
+    "                    continue",
+    "                if user.is_admin or item['owner'] == user.id:",
+    `                    row = db.execute("SELECT * FROM ${table} WHERE id = " + str(item['id']))`,
+    "                    if row and row['state'] != 'done':",
+    "                        results.append(row)",
+    "                    elif not row:",
+    "                        print('missing', item)",
+    "        except Exception:",
+    "            if attempt == retries - 1:",
+    "                return []",
+    "    return results",
+    "", "",
+  ];
+  return file("billing/payments.py", ["import subprocess", "", "", ...handler("collect_payments", "payments"), ...handler("collect_refunds", "refunds")])
+    + file("accounts/login.py", handler("load_sessions", "sessions"))
+    + file("reports/export.py", ["import subprocess", "", "", ...handler("export_rows", "reports"), "def convert(path):", "    # TODO: check the path", "    subprocess.run('convert ' + path, shell=True)"])
+    + file("web/views.py", handler("dashboard_rows", "widgets"));
+}
+
+function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
+
+function show(r) {
+  const out = $("out");
+  const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const head = r.url ? el("a", r.title) : el("strong", r.title || "Pasted diff");
+  if (r.url) head.href = r.url;
+  const size = el("p", undefined, "soft"); size.append(head, ` · ${count(r.file_count, "file")}, ${count(r.added, "line")} added, ${r.removed} removed`);
+  const level = el("p", r.level + " risk", "level " + r.level);
+  const nodes = [size, level, el("p", `Riskier than ${r.percentile}% of the commits the model learned from.`)];
+  if (r.factors.length) {
+    const ul = el("ul"); r.factors.forEach((f) => ul.append(el("li", f)));
+    nodes.push(el("h3", "What stands out"), ul);
+  }
+  if (r.files.length > 1) {
+    const table = el("table"), top = el("tr"), wide = el("div", undefined, "wide");
+    top.append(el("th", "File"), el("th", "Riskier than", "n")); table.append(top);
+    r.files.forEach((f) => { const tr = el("tr"); tr.append(el("td", f.path), el("td", f.percentile + "% of commits", "n")); table.append(tr); });
+    wide.append(table); nodes.push(el("h3", "Review these files first"), wide);
+  }
+  out.replaceChildren(...nodes);
+}
+
+async function check(payload) {
+  const buttons = document.querySelectorAll("button");
+  buttons.forEach((b) => (b.disabled = true));
+  $("out").replaceChildren(el("p", "Checking…", "soft"));
+  try {
+    const response = await fetch("/api/score", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+    const body = await response.json();
+    if (response.ok) show(body); else $("out").replaceChildren(el("p", body.detail));
+  } catch {
+    $("out").replaceChildren(el("p", "The server did not answer. Please try again in a moment."));
+  }
+  buttons.forEach((b) => (b.disabled = false));
+  $("out").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+$("pr-form").onsubmit = (e) => { e.preventDefault(); if ($("pr").value.trim()) check({ pr: $("pr").value }); };
+$("diff-go").onclick = () => { if ($("diff").value.trim()) check({ diff: $("diff").value }); };
+document.querySelectorAll("[data-example]").forEach((b) => (b.onclick = () => check(EXAMPLES[b.dataset.example])));
+</script>
+</body>
+</html>

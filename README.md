@@ -1,4 +1,6 @@
-# 🤖 AI GitHub Code Reviewer
+# PatchLens: AI code review for GitHub pull requests
+
+**[Try the live demo](https://patchlens.onrender.com)**: paste a public pull request link and see its risk report (free hosting, so the first visit can take a minute).
 
 An AI reviewer for GitHub pull requests that combines **classical machine learning** with a **large language model**:
 
@@ -66,6 +68,8 @@ python -m ai_reviewer review --git-range main...HEAD
 # ML risk score only (no LLM call, free)
 python -m ai_reviewer score --diff changes.diff --title "Fix cache invalidation"
 ```
+
+To run the demo page yourself: `pip install -e ".[web]"`, then `uvicorn ai_reviewer.web:app` and open http://localhost:8000.
 
 Useful flags: `--no-llm` (risk report only), `--effort low|medium|high|xhigh|max`, `--max-comments N`, `--llm-model <model id>`, `--json-out review.json`.
 
@@ -162,6 +166,7 @@ ai_reviewer/
   llm_reviewer.py    # prompt, Claude call, schema, comment validation, batching
   github_client.py   # fetch PR + diff, post review with inline comments
   formatter.py       # markdown review body
+  web.py, web.html   # the live demo: risk report only, no Claude call
   risk/
     mining.py        # git mining + SZZ labelling
     features.py      # JIT feature extraction
@@ -170,7 +175,7 @@ ai_reviewer/
 models/risk_model.joblib   # trained model (logistic regression)
 data/*.csv                 # labelled datasets
 reports/                   # metrics.json and charts
-tests/                     # 37 tests (parser, features, SZZ on a synthetic repo, training, LLM logic with a fake client)
+tests/                     # 46 tests (parser, features, SZZ on a synthetic repo, training, LLM logic with a fake client, demo)
 action.yml                 # reusable GitHub Action
 ```
 
