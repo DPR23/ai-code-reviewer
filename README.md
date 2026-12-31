@@ -1,6 +1,6 @@
 # PatchLens: AI code review for GitHub pull requests
 
-**[Try the live demo](https://patchlens.onrender.com)**: paste a public pull request link and see its risk report (free hosting, so the first visit can take a minute).
+**[Try the live demo](https://patchlens-ta7d.onrender.com)**: paste a public pull request link and see its risk report (free hosting, so the first visit can take a minute).
 
 An AI reviewer for GitHub pull requests that combines **classical machine learning** with a **large language model**:
 
