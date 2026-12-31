@@ -113,7 +113,7 @@ function el(tag, text, cls) { const e = document.createElement(tag); if (text !=
 function show(r) {
   const out = $("out");
   const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  const head = r.url ? el("a", r.title) : el("strong", r.title || "Pasted diff");
+  const head = r.url ? el("a", r.title || r.url) : el("strong", r.title || "Pasted diff");
   if (r.url) head.href = r.url;
   const size = el("p", undefined, "soft"); size.append(head, ` · ${count(r.file_count, "file")}, ${count(r.added, "line")} added, ${r.removed} removed`);
   const level = el("p", r.level + " risk", "level " + r.level);

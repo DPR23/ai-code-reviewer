@@ -175,7 +175,7 @@ ai_reviewer/
 models/risk_model.joblib   # trained model (logistic regression)
 data/*.csv                 # labelled datasets
 reports/                   # metrics.json and charts
-tests/                     # 46 tests (parser, features, SZZ on a synthetic repo, training, LLM logic with a fake client, demo)
+tests/                     # 49 tests (parser, features, SZZ on a synthetic repo, training, LLM logic with a fake client, demo)
 action.yml                 # reusable GitHub Action
 ```
 
